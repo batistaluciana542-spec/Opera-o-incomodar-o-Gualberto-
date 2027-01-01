@@ -25,6 +25,13 @@ body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-
 
 <style>
 #app{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;height:100svh;overflow:hidden;transform-origin:0 0;contain:layout paint size;backface-visibility:hidden}
+#orientacaoUI{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:24px;background:rgba(5,7,13,.97);text-align:center;touch-action:auto}
+#orientacaoUI[hidden]{display:none!important}
+#orientacaoUI .caixa{width:min(420px,92vw);padding:28px 22px;border:1px solid rgba(255,178,62,.6);border-radius:18px;background:linear-gradient(145deg,#10162e,#070a12);box-shadow:0 16px 50px rgba(0,0,0,.55)}
+#orientacaoUI .icone{font-size:54px;line-height:1;margin-bottom:16px}
+#orientacaoUI h2{font:400 25px/1.1 var(--titulo);color:var(--sodio);margin-bottom:10px}
+#orientacaoUI p{font-size:17px;color:var(--garoa);margin-bottom:18px}
+#orientacaoBotao{font:700 17px var(--texto);color:#080a10;background:var(--sodio);border:0;border-radius:10px;padding:13px 18px;min-width:210px;cursor:pointer}
 #jogo{position:fixed;inset:0}
 #jogo canvas{display:block;width:100%;height:100%}
 #carregando{position:fixed;inset:0;display:grid;place-content:center;gap:10px;text-align:center;background:var(--asfalto);z-index:20;padding:24px}
@@ -32,6 +39,14 @@ body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-
 #carregando p{color:var(--fraco);font-size:18px}
 </style>
 <div id="jogo"></div>
+<div id="orientacaoUI" hidden aria-live="polite">
+  <div class="caixa">
+    <div class="icone">↔️</div>
+    <h2>GAROA NOTURNA</h2>
+    <p>Para jogar, coloque o celular deitado. O jogo foi feito para tela horizontal.</p>
+    <button id="orientacaoBotao" type="button">Entrar em tela horizontal</button>
+  </div>
+</div>
 <div id="carregando"><h1>GAROA<br>NOTURNA</h1><p id="aviso">Assentando tijolos e molhando o asfalto…</p></div>
 
 <style>
@@ -2107,42 +2122,43 @@ function aplica() {
 for (const [id, k] of [['fReflexo', 'reflexo'], ['fBrilho', 'brilho'], ['fVolume', 'volume'], ['fCor', 'cor'], ['fChuva', 'chuva'], ['fEstilo', 'estilo'], ['fQual', 'qual']])
   $(id).addEventListener('change', ev => { opc[k] = ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value; if (k === 'qual') ajustaTamanho(); aplica(); });
 $('bEfeitos').addEventListener('click', () => { const p = $('painel'); p.hidden = !p.hidden; $('celUI').hidden = true; celular.aberto = false; recadoAte = 0.01; $('bEfeitos').setAttribute('aria-expanded', !p.hidden); });
-// Orientação fixa: o jogo permanece sempre em horizontal, mesmo que o Android mude a orientação física.
-// Em retrato, o app é girado por CSS para continuar horizontal; em paisagem, ocupa a tela normalmente.
+// Orientação: não giramos o DOM por CSS.
+// Em retrato, mostramos uma tela de orientação. O bloqueio real para landscape
+// é tentado após um toque do usuário + fullscreen.
 let telaVertical = (innerHeight || 640) > (innerWidth || 360);
 function tamanho() {
   const w = innerWidth || 360, h = innerHeight || 640;
-  return [Math.max(w, h), Math.min(w, h)];
+  return [w, h];
 }
-const paraJogo = (dx, dy) => telaVertical ? [dy, -dx] : [dx, dy];
-function travaOrientacao() {
-  const p = document.documentElement;
-  const travar = async () => {
-    try {
-      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-        await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
-      }
-    } catch (_) {}
-    try {
-      if (screen.orientation?.lock) await screen.orientation.lock('landscape');
-    } catch (_) {}
-  };
-  travar();
-  p.dataset.orientacao = 'landscape';
+const paraJogo = (dx, dy) => [dx, dy];
+async function travaOrientacao() {
+  try {
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    }
+  } catch (_) {}
+  try {
+    if (screen.orientation?.lock) await screen.orientation.lock('landscape');
+  } catch (_) {}
+  setTimeout(aplicaTela, 120);
 }
 function aplicaTela() {
   const a = $('app');
   const w = innerWidth || 360, h = innerHeight || 640;
   telaVertical = h > w;
-  const longo = Math.max(w, h), curto = Math.min(w, h);
-  a.style.width = longo + 'px';
-  a.style.height = curto + 'px';
-  a.style.transform = telaVertical ? `translateX(${w}px) rotate(90deg)` : 'none';
-  $('bGirar').setAttribute('aria-pressed', 'true');
-  $('bGirar').textContent = 'Tela horizontal';
+  // Nunca aplicar rotate() no app: isso era o que deixava o jogo de lado
+  // enquanto a barra do navegador permanecia em retrato.
+  a.style.width = '100vw';
+  a.style.height = '100vh';
+  a.style.transform = 'none';
+  $('bGirar').setAttribute('aria-pressed', String(!telaVertical));
+  $('bGirar').textContent = telaVertical ? 'Entrar em horizontal' : 'Tela horizontal';
+  const aviso = $('orientacaoUI');
+  if (aviso) aviso.hidden = !telaVertical;
   ajustaTamanho();
 }
 $('bGirar').addEventListener('click', travaOrientacao);
+$('orientacaoBotao').addEventListener('click', travaOrientacao);
 addEventListener('resize', aplicaTela);
 if (screen.orientation?.addEventListener) screen.orientation.addEventListener('change', aplicaTela);
 addEventListener('pageshow', () => setTimeout(aplicaTela, 120), {passive:true});
