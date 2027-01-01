@@ -997,7 +997,8 @@ function predio(w, o) {
     if (sacada && k % 2 === 0) {
       barra('laje', 0x777b86, u, y - 1.02, 0.45, 1.75, 0.14, 0.95);
       for (let b = 0; b < 8; b++) barra('grade', 0x22242c, u - 0.77 + b * 0.22, y - 0.55, 0.88, 0.035, 0.85, 0.035);
-      barra('grade', 0x2c2f38, u, y - 0.12, 0.88, 1.7, 0.06, 0.06);    } else if (rnd() < 0.14) barra('arcond', 0xc9ccd0, u + 0.3, y - 1.2, 0.2, 0.7, 0.38, 0.4);
+      barra('grade', 0x2c2f38, u, y - 0.12, 0.88, 1.7, 0.06, 0.06);
+    } else if (rnd() < 0.14) barra('arcond', 0xc9ccd0, u + 0.3, y - 1.2, 0.2, 0.7, 0.38, 0.4);
   }
   // janelas nas laterais que dão para a outra rua
   for (const [ponta, u, ry] of [[o.pontaA, 0.095, -Math.PI / 2], [o.pontaB, w - 0.095, Math.PI / 2]])
@@ -1996,7 +1997,8 @@ function noCaminho(c) {
 }
 const trafego = [];
 function novoNoTransito(longeDe) {
-  const tipo = SORTEIO[Math.floor(Math.random() * SORTEIO.length)], c = fazCarro(tipo, corNova());  for (let k = 0; k < 40; k++) {
+  const tipo = SORTEIO[Math.floor(Math.random() * SORTEIO.length)], c = fazCarro(tipo, corNova());
+  for (let k = 0; k < 40; k++) {
     let i, j, d;
     do { i = Math.floor(Math.random() * XS.length); j = Math.floor(Math.random() * ZS.length); d = Math.floor(Math.random() * 4); } while (!valido(i, j, d));
     c.seg = reta(i, j, d); c.s = Math.random() * c.seg.comp; c.desvio = 0; noCaminho(c);
@@ -2995,7 +2997,8 @@ $('celUI').addEventListener('click', ev => {
 let sireneLigada = false;
 function buzina() {
   if (estado !== 'carro') return;
-  if (meu.t.sirene) { sireneLigada = !sireneLigada; recado(sireneLigada ? 'SIRENE LIGADA' : 'SIRENE DESLIGADA', 1.2); }  else som.buzina();
+  if (meu.t.sirene) { sireneLigada = !sireneLigada; recado(sireneLigada ? 'SIRENE LIGADA' : 'SIRENE DESLIGADA', 1.2); }
+  else som.buzina();
 }
 $('bBuzina').addEventListener('click', buzina);
 addEventListener('keydown', ev => { if (ev.repeat) return; if (ev.code === 'KeyH') buzina(); if (ev.code === 'KeyP') abreCelular(!celular.aberto); });
